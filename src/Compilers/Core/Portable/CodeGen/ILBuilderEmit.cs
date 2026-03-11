@@ -742,11 +742,18 @@ namespace Microsoft.CodeAnalysis.CodeGen
                 return;
             }
 
+            // When emitting an EnC delta, prefer ldstr over ldsfld. The .data section cannot be reliably
+            // patched at runtime by Hot Reload (MetadataUpdater.ApplyUpdate), so data-section strings should
+            // fall back to the UserString heap. If ldstr fails (heap full), fall back to ldsfld.
+            //
+            // For full (non-delta) compilation:
             // If the length is greater than the specified threshold try ldsfld first and fall back to ldstr.
-            // Otherwise, try emit ldstr and fall back to ldsfld if emitting EnC delta and the heap is already full.
-            bool success = (value.Length > module.CommonCompilation.DataSectionStringLiteralThreshold)
-                ? tryEmitLoadField() || tryEmitLoadString()
-                : tryEmitLoadString() || (module.PreviousGeneration != null && tryEmitLoadField());
+            // Otherwise, just emit ldstr.
+            bool success = module.IsEncDelta
+                ? tryEmitLoadString() || tryEmitLoadField()
+                : (value.Length > module.CommonCompilation.DataSectionStringLiteralThreshold)
+                    ? tryEmitLoadField() || tryEmitLoadString()
+                    : tryEmitLoadString();
 
             if (!success)
             {

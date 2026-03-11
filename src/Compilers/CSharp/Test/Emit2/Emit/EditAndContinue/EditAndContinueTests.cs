@@ -17558,38 +17558,19 @@ class C
                     validator: g =>
                     {
                         g.VerifySynthesizedMembers();
-                        g.VerifyTypeDefNames("<PrivateImplementationDetails>#1", "__StaticArrayInitTypeSize=163", "<S>A70F5C822D3106BF474269B4991AB592");
-                        g.VerifyTypeRefNames("Object", "CompilerGeneratedAttribute", "ValueType", "Encoding");
+                        // Delta uses ldstr instead of data-section ldsfld since deltas prefer ldstr.
+                        g.VerifyTypeDefNames();
+                        g.VerifyTypeRefNames("Object");
 
                         g.VerifyIL("""
                         F1
                         {
                             // Code size       13 (0xd)
                             .maxstack  8
-                            IL_0000:  ldsfld     0x04000002
+                            IL_0000:  ldstr      0x70000005
                             IL_0005:  ldc.i4.s   -2
                             IL_0007:  newobj     0x06000004
                             IL_000c:  throw
-                        }
-                        BytesToString
-                        {
-                            // Code size       13 (0xd)
-                            .maxstack  8
-                            IL_0000:  call       0x0A000008
-                            IL_0005:  ldarg.0
-                            IL_0006:  ldarg.1
-                            IL_0007:  callvirt   0x0A000009
-                            IL_000c:  ret
-                        }
-                        .cctor
-                        {
-                            // Code size       21 (0x15)
-                            .maxstack  8
-                            IL_0000:  ldsflda    0x04000001
-                            IL_0005:  ldc.i4     0xa3
-                            IL_000a:  call       0x06000005
-                            IL_000f:  stsfld     0x04000002
-                            IL_0014:  ret
                         }
                         """);
                     },
@@ -21077,67 +21058,30 @@ file class C
                     ],
                     validator: g =>
                     {
-                        g.VerifyTypeDefNames("<PrivateImplementationDetails>#1", "__StaticArrayInitTypeSize=11", "<S>6D2201523542AEFFB91657B2AEBDC84B");
-                        g.VerifyFieldDefNames("ACE59E7D984CCEB2D860A056A3386344236CE5C42C978E26ECE3F35956DAC3AD", "s");
-                        g.VerifyMethodDefNames("F", "BytesToString", ".cctor");
+                        // Delta uses ldstr instead of data-section ldsfld, since .data section
+                        // cannot be patched at runtime by Hot Reload.
+                        g.VerifyTypeDefNames();
+                        g.VerifyFieldDefNames();
+                        g.VerifyMethodDefNames("F");
 
                         g.VerifyEncLogDefinitions(
                         [
-                            Row(6, TableIndex.TypeDef, EditAndContinueOperation.Default),
-                            Row(7, TableIndex.TypeDef, EditAndContinueOperation.Default),
-                            Row(8, TableIndex.TypeDef, EditAndContinueOperation.Default),
-                            Row(6, TableIndex.TypeDef, EditAndContinueOperation.AddField),
-                            Row(3, TableIndex.Field, EditAndContinueOperation.Default),
-                            Row(8, TableIndex.TypeDef, EditAndContinueOperation.AddField),
-                            Row(4, TableIndex.Field, EditAndContinueOperation.Default),
-                            Row(1, TableIndex.MethodDef, EditAndContinueOperation.Default),
-                            Row(6, TableIndex.TypeDef, EditAndContinueOperation.AddMethod),
-                            Row(5, TableIndex.MethodDef, EditAndContinueOperation.Default),
-                            Row(8, TableIndex.TypeDef, EditAndContinueOperation.AddMethod),
-                            Row(6, TableIndex.MethodDef, EditAndContinueOperation.Default),
-                            Row(5, TableIndex.MethodDef, EditAndContinueOperation.AddParameter),
-                            Row(3, TableIndex.Param, EditAndContinueOperation.Default),
-                            Row(5, TableIndex.MethodDef, EditAndContinueOperation.AddParameter),
-                            Row(4, TableIndex.Param, EditAndContinueOperation.Default),
-                            Row(6, TableIndex.CustomAttribute, EditAndContinueOperation.Default),
-                            Row(2, TableIndex.ClassLayout, EditAndContinueOperation.Default),
-                            Row(2, TableIndex.FieldRva, EditAndContinueOperation.Default),
-                            Row(3, TableIndex.NestedClass, EditAndContinueOperation.Default),
-                            Row(4, TableIndex.NestedClass, EditAndContinueOperation.Default)
+                            Row(1, TableIndex.MethodDef, EditAndContinueOperation.Default)
                         ]);
 
                         g.VerifyEncMapDefinitions(
                         [
-                            Handle(6, TableIndex.TypeDef),
-                            Handle(7, TableIndex.TypeDef),
-                            Handle(8, TableIndex.TypeDef),
-                            Handle(3, TableIndex.Field),
-                            Handle(4, TableIndex.Field),
-                            Handle(1, TableIndex.MethodDef),
-                            Handle(5, TableIndex.MethodDef),
-                            Handle(6, TableIndex.MethodDef),
-                            Handle(3, TableIndex.Param),
-                            Handle(4, TableIndex.Param),
-                            Handle(6, TableIndex.CustomAttribute),
-                            Handle(2, TableIndex.ClassLayout),
-                            Handle(2, TableIndex.FieldRva),
-                            Handle(3, TableIndex.NestedClass),
-                            Handle(4, TableIndex.NestedClass)
+                            Handle(1, TableIndex.MethodDef)
                         ]);
 
                         g.VerifyIL("C.F", """
                         {
                           // Code size        6 (0x6)
                           .maxstack  1
-                          IL_0000:  ldsfld     "string <PrivateImplementationDetails>#1.<S>6D2201523542AEFFB91657B2AEBDC84B.s"
+                          IL_0000:  ldstr      "0123456789X"
                           IL_0005:  ret
                         }
                         """);
-
-                        // trailing zeros for alignment:
-                        g.VerifyEncFieldRvaData($"""
-                            ACE59E7D984CCEB2D860A056A3386344236CE5C42C978E26ECE3F35956DAC3AD: {BitConverter.ToString(Encoding.UTF8.GetBytes("0123456789X"))}-00
-                            """);
                     },
                     options: new EmitDifferenceOptions() { EmitFieldRva = true })
                 .Verify();
@@ -21236,6 +21180,8 @@ file class C
                     ],
                     validator: g =>
                     {
+                        // Delta tries ldstr first but the cumulative US heap is full, so it falls back
+                        // to ldsfld (data-section) since FieldRva is supported.
                         g.VerifyTypeDefNames("<PrivateImplementationDetails>#1", "__StaticArrayInitTypeSize=10", "<S>E353667619EC664B49655FC9692165FB");
                         g.VerifyFieldDefNames("84D89877F0D4041EFB6BF91A16F0248F2FD573E6AF05C19F96BEDB9F882F7882", "s");
                         g.VerifyMethodDefNames("F", "BytesToString", ".cctor");
@@ -21317,7 +21263,7 @@ file class C
                         class C
                         {
                             void G(string a, string b, string c) {}
-                        
+
                             void F() => G("{{baseString}}", "{{newString1}}", "");
                         }
                         """,
@@ -21342,6 +21288,8 @@ file class C
                     ],
                     validator: g =>
                     {
+                        // Delta prefers ldstr. The 80-char strings fit in the cumulative US heap,
+                        // but the 40-char string overflows the heap, so it falls back to ldsfld.
                         g.VerifyTypeDefNames("<PrivateImplementationDetails>#1", "__StaticArrayInitTypeSize=40", "<S>62CF64E173E5BF9EF5312BB6D57CC26C");
                         g.VerifyFieldDefNames("468D019EA81224AECA7EE270B11959D8A187F6F0B6A3FEBFF1C34DC1D66C8D85", "s");
                         g.VerifyMethodDefNames("F", "BytesToString", ".cctor");
@@ -21414,6 +21362,7 @@ file class C
             // The max number of bytes that can fit into #US the heap is 2^29 - 1,
             // but each string also needs to have an offset < 0x1000000 (2^24) to be addressable by a token.
             // If the string is larger than that the next string can't be emitted.
+            // When FieldRva is not supported, neither ldstr nor ldsfld works, so CS9315 is reported.
             var baseString = new string('x', 1 << 23);
 
             using var _ = new EditAndContinueTest(targetFramework: TargetFramework.Net90, verification: Verification.Skipped)
@@ -21443,10 +21392,208 @@ file class C
                     ],
                     expectedErrors:
                     [
-                        // (3,19): error CS9307: Combined length of user strings used by the program exceeds allowed limit. Adding a string literal requires restarting the application.
+                        // (3,19): error CS9315: Combined length of user strings used by the program exceeds allowed limit. Adding a string literal requires restarting the application.
                         //     string F() => "new string that doesn't fit";
                         Diagnostic(ErrorCode.ERR_TooManyUserStrings_RestartRequired, @"""new string that doesn't fit""").WithLocation(3, 19)
                     ])
+                .Verify();
+        }
+
+        [Fact]
+        public void PrivateImplDetails_DataSectionStringLiterals_DeltaAlwaysUsesLdstr()
+        {
+            // When the data-section feature flag is enabled and FieldRva IS supported,
+            // the delta should still use ldstr (not ldsfld) because the .data section
+            // cannot be patched at runtime by Hot Reload.
+            var parseOptions = TestOptions.Regular.WithFeature(Feature.ExperimentalDataSectionStringLiterals, "0");
+
+            using var _ = new EditAndContinueTest(targetFramework: TargetFramework.Net90, verification: Verification.Skipped, parseOptions: parseOptions)
+                .AddBaseline(
+                    source: """
+                        class C
+                        {
+                            string F() => "0123456789";
+                        }
+                        """,
+                    validator: g =>
+                    {
+                        // Baseline should use data-section strings (ldsfld)
+                        g.VerifyTypeDefNames("<Module>", "C", "<PrivateImplementationDetails>", "__StaticArrayInitTypeSize=10", "<S>E353667619EC664B49655FC9692165FB");
+                        g.VerifyFieldDefNames("84D89877F0D4041EFB6BF91A16F0248F2FD573E6AF05C19F96BEDB9F882F7882", "s");
+                        g.VerifyMethodDefNames("F", ".ctor", "BytesToString", ".cctor");
+                    })
+                .AddGeneration(
+                    source: """
+                        class C
+                        {
+                            string F() => "0123456789X";
+                        }
+                        """,
+                    edits:
+                    [
+                        Edit(SemanticEditKind.Update, symbolProvider: c => c.GetMember("C.F")),
+                    ],
+                    validator: g =>
+                    {
+                        // Delta should NOT create new data-section types/fields
+                        g.VerifyTypeDefNames();
+                        g.VerifyFieldDefNames();
+                        g.VerifyMethodDefNames("F");
+
+                        g.VerifyEncLogDefinitions(
+                        [
+                            Row(1, TableIndex.MethodDef, EditAndContinueOperation.Default)
+                        ]);
+
+                        g.VerifyEncMapDefinitions(
+                        [
+                            Handle(1, TableIndex.MethodDef)
+                        ]);
+
+                        // Delta should use ldstr, not ldsfld
+                        g.VerifyIL("C.F", """
+                        {
+                          // Code size        6 (0x6)
+                          .maxstack  1
+                          IL_0000:  ldstr      "0123456789X"
+                          IL_0005:  ret
+                        }
+                        """);
+                    },
+                    options: new EmitDifferenceOptions() { EmitFieldRva = true })
+                .Verify();
+        }
+
+        [Fact]
+        public void PrivateImplDetails_DataSectionStringLiterals_DeltaPreferLdstr()
+        {
+            // When the data-section feature flag is enabled and the delta modifies a method,
+            // strings should use ldstr even when the string exceeds the data-section threshold.
+            // This is because the .data section cannot be patched at runtime by Hot Reload.
+            // The delta should succeed using ldstr since the base heap isn't full.
+            var parseOptions = TestOptions.Regular.WithFeature(Feature.ExperimentalDataSectionStringLiterals, "0");
+
+            using var _ = new EditAndContinueTest(targetFramework: TargetFramework.Net90, verification: Verification.Skipped, parseOptions: parseOptions)
+                .AddBaseline(
+                    source: """
+                        class C
+                        {
+                            string F() => "0123456789";
+                        }
+                        """,
+                    validator: g =>
+                    {
+                        // Baseline uses data-section strings (ldsfld) since feature is enabled and threshold is 0
+                        g.VerifyTypeDefNames("<Module>", "C", "<PrivateImplementationDetails>", "__StaticArrayInitTypeSize=10", "<S>E353667619EC664B49655FC9692165FB");
+                        g.VerifyFieldDefNames("84D89877F0D4041EFB6BF91A16F0248F2FD573E6AF05C19F96BEDB9F882F7882", "s");
+                        g.VerifyMethodDefNames("F", ".ctor", "BytesToString", ".cctor");
+                    })
+                .AddGeneration(
+                    source: """
+                        class C
+                        {
+                            string F() => "ABCDEFGHIJ";
+                        }
+                        """,
+                    edits:
+                    [
+                        Edit(SemanticEditKind.Update, symbolProvider: c => c.GetMember("C.F")),
+                    ],
+                    validator: g =>
+                    {
+                        // Delta should use ldstr, not data-section ldsfld
+                        g.VerifyTypeDefNames();
+                        g.VerifyFieldDefNames();
+                        g.VerifyMethodDefNames("F");
+
+                        g.VerifyIL("C.F", """
+                        {
+                          // Code size        6 (0x6)
+                          .maxstack  1
+                          IL_0000:  ldstr      "ABCDEFGHIJ"
+                          IL_0005:  ret
+                        }
+                        """);
+                    })
+                .Verify();
+        }
+
+        [Fact]
+        public void PrivateImplDetails_DataSectionStringLiterals_DeltaLdstr_MultipleGenerations()
+        {
+            // Multiple successive deltas should all use ldstr, not ldsfld,
+            // for strings that exceed the data-section threshold.
+            var parseOptions = TestOptions.Regular.WithFeature(Feature.ExperimentalDataSectionStringLiterals, "0");
+
+            using var _ = new EditAndContinueTest(targetFramework: TargetFramework.Net90, verification: Verification.Skipped, parseOptions: parseOptions)
+                .AddBaseline(
+                    source: """
+                        class C
+                        {
+                            string F() => "0123456789";
+                        }
+                        """,
+                    validator: g =>
+                    {
+                        // Baseline uses data-section strings
+                        g.VerifyTypeDefNames("<Module>", "C", "<PrivateImplementationDetails>", "__StaticArrayInitTypeSize=10", "<S>E353667619EC664B49655FC9692165FB");
+                    })
+                .AddGeneration(
+                    source: """
+                        class C
+                        {
+                            string F() => "ABCDEFGHIJ";
+                        }
+                        """,
+                    edits:
+                    [
+                        Edit(SemanticEditKind.Update, symbolProvider: c => c.GetMember("C.F")),
+                    ],
+                    validator: g =>
+                    {
+                        // Gen 1 delta: should use ldstr
+                        g.VerifyTypeDefNames();
+                        g.VerifyFieldDefNames();
+                        g.VerifyMethodDefNames("F");
+
+                        g.VerifyIL("C.F", """
+                        {
+                          // Code size        6 (0x6)
+                          .maxstack  1
+                          IL_0000:  ldstr      "ABCDEFGHIJ"
+                          IL_0005:  ret
+                        }
+                        """);
+                    },
+                    options: new EmitDifferenceOptions() { EmitFieldRva = true })
+                .AddGeneration(
+                    source: """
+                        class C
+                        {
+                            string F() => "KLMNOPQRST";
+                        }
+                        """,
+                    edits:
+                    [
+                        Edit(SemanticEditKind.Update, symbolProvider: c => c.GetMember("C.F")),
+                    ],
+                    validator: g =>
+                    {
+                        // Gen 2 delta: should also use ldstr
+                        g.VerifyTypeDefNames();
+                        g.VerifyFieldDefNames();
+                        g.VerifyMethodDefNames("F");
+
+                        g.VerifyIL("C.F", """
+                        {
+                          // Code size        6 (0x6)
+                          .maxstack  1
+                          IL_0000:  ldstr      "KLMNOPQRST"
+                          IL_0005:  ret
+                        }
+                        """);
+                    },
+                    options: new EmitDifferenceOptions() { EmitFieldRva = true })
                 .Verify();
         }
 
