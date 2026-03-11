@@ -21400,6 +21400,7 @@ file class C
         }
 
         [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/69480")]
         public void PrivateImplDetails_DataSectionStringLiterals_DeltaAlwaysUsesLdstr()
         {
             // When the data-section feature flag is enabled and FieldRva IS supported,
@@ -21465,6 +21466,7 @@ file class C
         }
 
         [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/69480")]
         public void PrivateImplDetails_DataSectionStringLiterals_DeltaPreferLdstr()
         {
             // When the data-section feature flag is enabled and the delta modifies a method,
@@ -21519,6 +21521,7 @@ file class C
         }
 
         [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/69480")]
         public void PrivateImplDetails_DataSectionStringLiterals_DeltaLdstr_MultipleGenerations()
         {
             // Multiple successive deltas should all use ldstr, not ldsfld,

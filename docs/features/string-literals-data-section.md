@@ -221,8 +221,9 @@ But implementing `Cci` directly allows us to reuse the same implementation for V
 
 ### Edit and Continue
 
-Hot reload currently does not support `.data` field replacement.
-That can be implemented in the future.
+Hot reload does not support `.data` field replacement.
+When emitting an EnC delta, the compiler prefers `ldstr` (UserString heap) over `ldsfld` (data section) for string literals,
+falling back to `ldsfld` only when the cumulative UserString heap is full and FieldRva is supported.
 
 ### AOT
 
